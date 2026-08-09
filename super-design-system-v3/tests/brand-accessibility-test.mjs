@@ -1,0 +1,22 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs/promises';
+import path from 'node:path';
+import sharp from 'sharp';
+import {fileURLToPath} from 'node:url';
+import {BrandRegistry,MAW_BRAND,applyBrandPreset} from '../brands/brand-registry.mjs';
+import {wcagContrast,validateLogoSafety,validateQuarterScaleReadability} from '../quality/accessibility-qa.mjs';
+
+const here=path.dirname(fileURLToPath(import.meta.url));
+const tmp=path.join(here,'tmp-brand-accessibility.png');
+const registry=new BrandRegistry();
+assert.equal(registry.get('my-agent-works').palette.background,'#070b14');
+registry.register({id:'demo',name:'Demo',palette:{background:'#ffffff'}});
+assert.equal(registry.list().length,2);
+assert.equal(applyBrandPreset({headline:'x'},MAW_BRAND).brandId,'my-agent-works');
+assert.equal(wcagContrast({foreground:'#eef2f9',background:'#070b14'}).aa,true);
+assert.equal(validateLogoSafety({logoBox:{x:150,y:150,width:220,height:100},canvasWidth:1080,canvasHeight:1080,clearSpaceRatio:.12,minWidthPx:120}).ok,true);
+await sharp({create:{width:1080,height:1080,channels:4,background:'#070b14'}}).composite([{input:Buffer.from('<svg width="1080" height="1080"><rect x="120" y="120" width="840" height="180" fill="#eef2f9"/><rect x="120" y="380" width="650" height="120" fill="#cba45a"/></svg>')}]).png().toFile(tmp);
+const q=await validateQuarterScaleReadability({file:tmp,minEdgeContrast:.05});
+assert.equal(q.ok,true);
+await fs.rm(tmp,{force:true});
+console.log('14DNA brand and accessibility QA tests passed.');
