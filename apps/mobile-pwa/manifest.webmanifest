@@ -19,6 +19,8 @@
     {"name": "X投稿を作成", "short_name": "X", "url": "./?format=x"},
     {"name": "Reelsを作成", "short_name": "Reels", "url": "./?format=reels"},
     {"name": "Storyを作成", "short_name": "Story", "url": "./?format=story"},
+    {"name": "モバイル編集", "short_name": "Editor", "url": "./editor.html"},
+    {"name": "履歴とお気に入り", "short_name": "Library", "url": "./library.html"},
     {"name": "動画・ローカルAI", "short_name": "高度生成", "url": "./advanced.html"},
     {"name": "品質審査", "short_name": "Review", "url": "./review.html"},
     {"name": "運用管理", "short_name": "Admin", "url": "./admin.html"}
