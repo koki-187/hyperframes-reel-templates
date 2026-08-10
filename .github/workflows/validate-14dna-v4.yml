@@ -90,5 +90,5 @@ jobs:
           "$CHROME" --headless --no-sandbox --disable-gpu --virtual-time-budget=1500 --dump-dom http://127.0.0.1:4173/editor.html > /tmp/editor-dom.html
           "$CHROME" --headless --no-sandbox --disable-gpu --virtual-time-budget=1500 --dump-dom http://127.0.0.1:4173/library.html > /tmp/library-dom.html
           grep -q '14DNA-ENGINE' /tmp/index-dom.html
-          grep -q 'Bottom Sheet' /tmp/editor-dom.html
+          grep -q '編集パネル' /tmp/editor-dom.html
           grep -q 'お気に入りDNA' /tmp/library-dom.html
