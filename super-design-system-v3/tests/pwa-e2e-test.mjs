@@ -24,8 +24,8 @@ assert.match(sw,/self\.addEventListener\(["']fetch["']/);
 
 const expectations={
  'index.html':['14DNA-ENGINE','manifest.webmanifest','serviceWorker','view-create','view-history'],
- 'editor.html':['Bottom Sheet','pointerdown','pointermove','Undo','Redo','比較'],
- 'library.html':['履歴','お気に入りDNA','search','filter'],
+ 'editor.html':['編集パネル','pointerdown','pointermove','Undo','Redo','3案比較'],
+ 'library.html':['履歴検索','お気に入りDNA','id="q"','id="status"','再利用'],
  'advanced.html':['Quality Review','/api/jobs'],
  'review.html':['/quality','/regenerate','previewUrl'],
  'admin.html':['/api/admin/devices','/api/admin/audit','/api/admin/metrics']
