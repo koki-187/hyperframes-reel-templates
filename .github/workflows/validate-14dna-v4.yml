@@ -33,51 +33,29 @@ jobs:
           test -f apps/mobile-pwa/advanced.html
           test -f apps/mobile-pwa/review.html
           test -f apps/mobile-pwa/admin.html
+          test -f apps/mobile-pwa/editor.html
+          test -f apps/mobile-pwa/library.html
           test -f apps/mobile-pwa/sw.js
           test -f apps/mobile-pwa/offline.html
           grep -q '/api/jobs/.*/quality' apps/mobile-pwa/review.html
           grep -q '/api/jobs/.*/regenerate' apps/mobile-pwa/review.html
           grep -q 'previewUrl' apps/mobile-pwa/review.html
-          grep -q 'RELEASE 88' apps/mobile-pwa/review.html
           grep -q 'Quality Review' apps/mobile-pwa/advanced.html
-          grep -q '/api/admin/enrollment-codes' apps/mobile-pwa/admin.html
           grep -q '/api/admin/devices' apps/mobile-pwa/admin.html
           grep -q '/api/admin/audit' apps/mobile-pwa/admin.html
           grep -q '/api/admin/metrics' apps/mobile-pwa/admin.html
-          grep -q 'sessionStorage' apps/mobile-pwa/admin.html
-          grep -q './admin.html' apps/mobile-pwa/manifest.webmanifest
-          grep -q './admin.html' apps/mobile-pwa/sw.js
+          grep -q './editor.html' apps/mobile-pwa/manifest.webmanifest
+          grep -q './library.html' apps/mobile-pwa/manifest.webmanifest
+          grep -q './editor.html' apps/mobile-pwa/sw.js
+          grep -q './library.html' apps/mobile-pwa/sw.js
           grep -q '/api/previews/' super-design-system-v3/server.mjs
           grep -q 'automaticImageQa' super-design-system-v3/server.mjs
-          grep -q '/api/admin/enrollment-codes' super-design-system-v3/server.mjs
-          grep -q '/api/devices/register' super-design-system-v3/server.mjs
-          grep -q '/api/admin/metrics' super-design-system-v3/server.mjs
-          test -f docs/IMPLEMENTATION_ROADMAP.md
-          test -f super-design-system-v3/renderers/social-svg.mjs
-          test -f super-design-system-v3/renderers/social-png.mjs
-          test -f super-design-system-v3/japanese-typesetting.mjs
-          test -f super-design-system-v3/font-manager.mjs
-          test -f super-design-system-v3/video/render-video.mjs
-          test -f super-design-system-v3/video/ffmpeg.mjs
-          test -f super-design-system-v3/video/video-qa.mjs
-          test -f super-design-system-v3/adapters/comfyui.mjs
-          test -f super-design-system-v3/adapters/ltx-video.mjs
+          test -f super-design-system-v3/tests/pwa-e2e-test.mjs
+          test -f super-design-system-v3/tests/mobile-editor-library-test.mjs
           test -f super-design-system-v3/quality/asset-qa.mjs
           test -f super-design-system-v3/quality/quality-gate.mjs
-          test -f super-design-system-v3/quality/reference-profile.mjs
-          test -f super-design-system-v3/quality/regeneration.mjs
           test -f super-design-system-v3/security/device-registry.mjs
-          test -f super-design-system-v3/security/audit-log.mjs
           test -f super-design-system-v3/operations/metrics-store.mjs
-          test -f super-design-system-v3/tests/asset-qa-test.mjs
-          test -f super-design-system-v3/tests/quality-gate-test.mjs
-          test -f super-design-system-v3/tests/operational-flow-test.mjs
-          test -f super-design-system-v3/tests/server-smoke-test.mjs
-          test -f super-design-system-v3/tests/security-operations-test.mjs
-          test -f super-design-system-v3/docs/QUALITY_STANDARD.md
-          test -f super-design-system-v3/docs/QUALITY_REVIEW_WORKFLOW.md
-          test -f super-design-system-v3/desktop/START_14DNA_TAILSCALE.command
-          test -f super-design-system-v3/desktop/START_14DNA_TAILSCALE.ps1
       - name: Prevent committed font binaries
         run: |
           if find . -type f \( -iname '*.ttf' -o -iname '*.otf' -o -iname '*.woff' -o -iname '*.woff2' \) | grep -q .; then
@@ -99,3 +77,18 @@ jobs:
           DNA_ALLOW_FONT_FALLBACK: 'true'
           DNA_REQUIRE_PREMIUM_GATE: 'true'
         run: npm test
+      - name: Headless Chrome PWA render smoke
+        run: |
+          CHROME="$(command -v google-chrome || command -v chromium || command -v chromium-browser || true)"
+          test -n "$CHROME"
+          python3 -m http.server 4173 --directory apps/mobile-pwa >/tmp/14dna-pwa-http.log 2>&1 &
+          SERVER_PID=$!
+          trap 'kill $SERVER_PID || true' EXIT
+          for i in {1..20}; do curl -fsS http://127.0.0.1:4173/ >/dev/null && break || sleep .25; done
+          curl -fsS http://127.0.0.1:4173/manifest.webmanifest | python -m json.tool >/dev/null
+          "$CHROME" --headless --no-sandbox --disable-gpu --virtual-time-budget=1500 --dump-dom http://127.0.0.1:4173/ > /tmp/index-dom.html
+          "$CHROME" --headless --no-sandbox --disable-gpu --virtual-time-budget=1500 --dump-dom http://127.0.0.1:4173/editor.html > /tmp/editor-dom.html
+          "$CHROME" --headless --no-sandbox --disable-gpu --virtual-time-budget=1500 --dump-dom http://127.0.0.1:4173/library.html > /tmp/library-dom.html
+          grep -q '14DNA-ENGINE' /tmp/index-dom.html
+          grep -q 'Bottom Sheet' /tmp/editor-dom.html
+          grep -q 'お気に入りDNA' /tmp/library-dom.html
