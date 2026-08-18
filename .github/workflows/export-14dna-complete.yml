@@ -1,0 +1,85 @@
+name: Export 14DNA Complete Package
+
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  export:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Build clean export package
+        shell: bash
+        run: |
+          set -euo pipefail
+          ROOT="$GITHUB_WORKSPACE"
+          OUT="$RUNNER_TEMP/14DNA_ENGINE_COMPLETE_EXPORT"
+          mkdir -p "$OUT/repository"
+
+          rsync -a \
+            --exclude='.git/' \
+            --exclude='node_modules/' \
+            --exclude='**/node_modules/' \
+            --exclude='.env' \
+            --exclude='**/.env' \
+            --exclude='runtime/' \
+            --exclude='**/runtime/' \
+            --exclude='private-fonts/*.ttf' \
+            --exclude='private-fonts/*.otf' \
+            --exclude='private-fonts/*.woff' \
+            --exclude='private-fonts/*.woff2' \
+            "$ROOT/" "$OUT/repository/"
+
+          cd "$OUT/repository"
+          find . -type f -print | sort > "$OUT/FILE_TREE.txt"
+
+          cat > "$OUT/EXPORT_README.md" <<'EOF'
+          # 14DNA-ENGINE Complete Export
+
+          This package contains the complete tracked source/configuration/documentation state used to build 14DNA-ENGINE.
+
+          Included:
+          - application source code
+          - PWA source
+          - prompts / recipes / workflow definitions present in the repository
+          - tests and CI configuration
+          - deployment templates and documentation
+          - file tree inventory
+
+          Intentionally excluded for security or size/licensing reasons:
+          - `.git/`
+          - `node_modules/`
+          - `.env` secrets
+          - runtime-generated jobs/outputs/reports
+          - private font binaries
+          - local AI model binaries
+          - Cloudflare Tunnel credential files
+
+          Recreate dependencies with `npm install` in the relevant project directory.
+          EOF
+
+          {
+            echo "repository=koki-187/hyperframes-reel-templates"
+            echo "commit=$GITHUB_SHA"
+            echo "ref=$GITHUB_REF"
+            echo "generated_at=$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          } > "$OUT/BUILD_INFO.txt"
+
+          cd "$OUT"
+          find repository -type f -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS.txt
+
+      - name: Upload complete export
+        uses: actions/upload-artifact@v4
+        with:
+          name: 14DNA_ENGINE_COMPLETE_EXPORT
+          path: ${{ runner.temp }}/14DNA_ENGINE_COMPLETE_EXPORT
+          if-no-files-found: error
+          compression-level: 9
+          retention-days: 7
